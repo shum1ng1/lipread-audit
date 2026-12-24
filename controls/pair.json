@@ -1,0 +1,11 @@
+{
+  "start": 66.176,
+  "end": 66.738,
+  "shifts_ms": [-25, 0, 25],
+  "candidates": [
+    {"text": "我吓唬你吗", "pinyin": "wo xia hu ni ma"},
+    {"text": "往下撸几把", "pinyin": "wang xia lu ji ba"},
+    {"text": "我家五斤半", "pinyin": "wo jia wu jin ban"},
+    {"text": "我下午上班", "pinyin": "wo xia wu shang ban"}
+  ]
+}

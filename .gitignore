@@ -52,3 +52,7 @@ runs/
 !evidence/*.csv
 !corpus/*.csv
 !assets/timing.png
+
+!controls/pair.json
+!controls/pair.npz
+!controls/views.csv
