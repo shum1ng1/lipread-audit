@@ -1,0 +1,6 @@
+stage,external_files,listed_seconds
+screen_drop,4,1011.662
+sync_drop,1,271.603
+train,10,1976.380
+dev,2,303.623
+test,2,398.290

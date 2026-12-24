@@ -49,3 +49,6 @@ weights/
 runs/
 
 !assets/mirror.png
+!evidence/*.csv
+!corpus/*.csv
+!assets/timing.png

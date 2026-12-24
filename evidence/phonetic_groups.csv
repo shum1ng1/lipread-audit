@@ -1,0 +1,6 @@
+subset,group,n,median_min_gap,median_max_gap,median_width,median_chin
+train,bpm,766,1.028,2.756,51.719,69.653
+train,rest,5931,2.05,3.607,51.783,69.061
+train,open,695,2.284,4.75,52.168,70.115
+train,round,1026,1.34,2.599,51.294,67.888
+train,i,1657,2.122,3.653,51.929,69.145
