@@ -56,3 +56,5 @@ runs/
 !controls/pair.json
 !controls/pair.npz
 !controls/views.csv
+!validation/clips.csv
+!assets/paired.png

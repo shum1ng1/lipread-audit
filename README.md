@@ -1,14 +1,40 @@
-# 中文直播消音片段的视觉语音重建
+# 中文读唇中的说话人适配与候选句偏差
 
-**带篮子连麦录像｜语料构建、说话人适配与逐帧字幕校对**
+*Speaker Adaptation and Candidate Bias in Mandarin Visual Speech Recognition*
 
-在一段流传的连麦录像中，带篮子说到「非洲阿拉巴马州」后不久，画面转为黑白。接下来的动作清晰可见，音轨里却听不清他说的话。我选取其中举瓶的 **11.90 秒**（首份录屏 60.00–71.90 秒），研究同一说话人的有声录像能为中文读唇提供多少帮助。
+[语料与划分](corpus/) · [适配训练](adapter/) · [留出测试](validation/) · [干扰句对照](controls/) · [镜像实验](MIRROR.md) · [复算方法](#reproduce)
 
-我整理了 19 条候选录播，筛出 14 条，与同一录屏的有声前段合并，得到 26 分 12 秒的对齐语料。其中 19 分 33 秒用于训练，其余留给选参和测试。说话人适配后，外部留出集的字符错误率从 87.66% 降至 85.32%。这个误差水平不足以直接转写消音片段。
+## 摘要
 
-**成片呈现的是一版候选字幕。** 下文分别记录原声可核实的内容、视觉模型的输出，以及我在拟句和剪辑时作出的判断。
+带篮子在一段连麦录像中说到「非洲阿拉巴马州」后不久，原声中断。本文选取其中举瓶的 **11.90 秒**，考察两个问题。用同一说话人的有声录像训练适配层，能在多大程度上改善中文读唇？当多种处理条件都支持同一句字幕时，这种一致性有多可靠？
 
-[语料明细](corpus/) · [训练代码](adapter/) · [留出测试](validation/) · [实验记录](evidence/) · [五音节干扰句](controls/) · [镜像对照](MIRROR.md)
+从 19 条外部录播中筛出 14 条，结合同片有声前段得到 26 分 12 秒对齐语料。用其中 19 分 33 秒训练残差适配层。在两个留出视频的 52 段画面上，联合适配将字符错误率从 **87.66% 降至 85.32%**。在消音段的 48 组配对比较中，与场景无关的「我家五斤半」有 34 次得分高于「我吓唬你吗」。**现有证据无法确认消音后的逐字原话。**
+
+![水平镜像前后候选句的分差。五音节干扰句实验中 24 对有 10 对改变排序，另一窗口的两种句尾有 66 对中的 51 对改变排序。](assets/paired.png)
+
+**图 1　同一段口型水平翻转前后的候选排序。** 每点是一对处理设置，横、纵坐标分别为原方向和镜像下的 CTC 对数分差，按各图标题中的前句减后句计算。虚线表示分差不变，橙色实点表示排序改变。A 比较两个五音节句子。B 的两句共用前七个字，仅标出不同的句尾。两图使用不同片段和设置，点数不能合并为独立样本量。[分差数据与绘图方法](ORIENTATION.md)
+
+## 研究设计
+
+| 实验 | 提供给模型的信息 | 评价依据 | 可回答的问题 |
+| --- | --- | --- | --- |
+| [有声片段静音盲测](validation/) | 嘴部画面，无文字提示 | 录播语音的参考转写 | 未参与训练的片段上，模型输出与参考相差多少？ |
+| [五音节干扰句](controls/) | 同一画面，四句预设读法 | 同一设置内的配对分差 | 语境无关的句子也能稳定胜出吗？ |
+| [水平镜像](MIRROR.md) | 同一画面的两种方向，固定两句 | 翻转前后分差的符号 | 画面方向能否改变候选排序？ |
+| [逐帧校对](evidence/) | 唇距、无提示输出、字幕时刻 | 三者在同一时间轴上的位置 | 字幕是否踩准动作，读音是否仍有分歧？ |
+
+主测试按视频文件划分，参考文本由语音识别生成。另对其中 6 段复听，单独计分。消音片段没有可供计分的参考转写，候选句也经过事后筛选。以下时间均以首份录屏为准，成片时刻另行注明。
+
+<details>
+<summary>English abstract</summary>
+
+We studied a muted 11.90-second excerpt from a Mandarin livestream. A residual adapter trained on 19 minutes and 33 seconds of speech from the same speaker reduced character error rate from 87.66% to 85.32% across 52 clips from two held-out recordings. The main evaluation used automatic speech transcripts as references. Six clips were checked separately by listening.
+
+For one silent interval, a contextually unrelated five-syllable sentence outscored a proposed reading in 34 of 48 settings. In a separate interval, horizontal reflection reversed the ranking of two candidates in 51 of 66 matched pairs. Each experiment reuses one interval and compares sentences chosen after inspecting model output. These counts measure sensitivity to processing choices. The missing speech remains unverified.
+
+The repository includes anonymized edit counts, selected CTC probabilities, analysis code and tests. Replaying the comparisons requires Python and NumPy. Training on the original recordings would require materials excluded from this release.
+
+</details>
 
 ## 1. 确定原声的终点
 
@@ -30,7 +56,7 @@
 
 两份录屏各留下 355 个对应画面。第二份用于最终裁剪和测量，提供的动作时刻与第一份相同。我先去掉静态背景的影响，再用画面随时间的亮度变化，分别测试 0.50、0.60、0.667、0.75、0.80 和 1.00 倍播放。
 
-[六档对照](evidence/speed.csv)中，0.50 倍的平均相似度最高，为 0.303，其余五档为 0.042–0.055。把动作分成三段独立估计，两个版本的时长比分别为 1.998、1.998 和 2.004。成片据此采用半速播放。这个倍率能对齐另一剪辑，直播原始速度仍无法核实。
+[六档对照](evidence/speed.csv)中，0.50 倍的平均相似度最高，为 0.303，其余五档为 0.038–0.055。把动作分成三段独立估计，两个版本的时长比分别为 1.998、1.998 和 2.004。成片据此采用半速播放。这个倍率能对齐另一剪辑，直播原始速度仍无法核实。
 
 ## 3. 收集和筛选有声样本
 
@@ -84,7 +110,20 @@ CTC 允许某些帧不输出字符，这一状态称为空白项。调整空白�
 | 同片适配 | 656 | 378 | 15 | 87.49% | 84.57% |
 | 联合适配 | 681 | 318 | 24 | 85.32% | 82.65% |
 
-联合适配共减少 28 次字符编辑，主要来自少删了 30 个字，替换反而多了 3 次。为区分适配层和空白偏置的作用，我又分别关闭两项修正。只调整空白偏置时有 1,054 次编辑，只使用适配层时为 1,028 次，两项同时使用为 1,023 次。[消融记录](evidence/ablation.csv)
+联合适配后，19 段的字符编辑次数减少，27 段持平，6 段增加。合计减少 28 次编辑，主要来自删除减少 30 次。替换增加 3 次，插入减少 1 次。按参考总字数加权，两个文件的 CER 分别从 83.77% 降至 82.26%、从 90.73% 降至 87.74%。[匿名分段表](validation/clips.csv) · [配对统计](validation/paired.py)
+
+### 消融实验
+
+联合方案同时引入适配层与解码偏置。在相同的 1,199 个参考字上，分别关闭两项修正，得到以下[对照结果](evidence/ablation.csv)。
+
+| 适配层 | 空白项偏置 | 字符编辑次数 | 字符错误率 |
+| --- | ---: | ---: | ---: |
+| 关闭 | 0 | 1,051 | 87.66% |
+| 关闭 | −1 | 1,054 | 87.91% |
+| 开启 | 0 | 1,028 | 85.74% |
+| 开启 | −1 | 1,023 | 85.32% |
+
+在本次测试中，单独改变偏置使编辑次数增加 3 次。开启适配层后，同一变化使编辑次数减少 5 次。
 
 大部分参考文本来自自动转写。我从两个外部测试文件中各复听了 3 个按时长和声音相似度选出的片段，共 148 字。按复核后的文本计算，联合模型仍有 125 次字符编辑，错误率 84.46%。这 6 段属于原测试集，未重复计数。[完整测试结果](validation/)
 
@@ -139,21 +178,30 @@ CTC 允许某些帧不输出字符，这一状态称为空白项。调整空白�
 
 字幕修改至 V15，V16 只裁去最后一段，结束在「我说，这玩意儿你受得了不」。我用 FFmpeg 编码、PyAV 检查帧序和时间戳。裁剪后保留的 3,809 个音视频数据包与 V15 逐包核对一致。最终文件为 1920 × 1080、30 fps、H.264/AAC，共 1,486 帧，时长 49.53 秒。画面中的橙色高亮表示候选字幕的播放节奏。消音部分持续标注「AI推测，未经原声验证」。
 
-## 复算与文件范围
+<a id="reproduce"></a>
 
-以下命令在仓库根目录执行，测试环境为 Python 3.12。前三个脚本只使用标准库。
+## 10. 复算方法与数据范围
+
+用 Python 3.12 在仓库根目录运行。主实验的计分只依赖 NumPy，不要求 GPU、模型下载或原始视频。
 
 ~~~sh
-python corpus/summarize.py
-python validation/score.py
-python evidence/check.py
+python3.12 -m venv .venv
+. .venv/bin/activate
 python -m pip install -r requirements.txt
-python controls/replay.py
-python reproduce.py
-python mirror.py
-python -m unittest discover -s tests -v
+python verify.py
 ~~~
 
-仓库保留了匿名来源统计、训练与选参记录、留出测试计数、局部口型曲线和候选打分数据。读者可以复算汇总指标和镜像实验。使用自有素材时，可分别参考[口型提取](motion/)和[适配训练](adapter/)的输入要求。
+[verify.py](verify.py) 校验输入文件，复算两组候选句的分数、盲测误差和开发集选参，再运行单元测试。单独检查某项结论时可用下表。
 
-录播原片、音轨、逐帧人脸坐标、完整转写、个人视觉特征及训练权重未随仓库分发。仅凭仓库文件无法从头重训出同一模型，也无法还原缺失的原声。
+| 研究环节 | 可独立运行的命令 | 核对目标 |
+| --- | --- | --- |
+| 语料构建 | `python corpus/summarize.py` | 410 段入库，315 段用于训练 |
+| 选参与消融 | `python evidence/check.py` | 联合适配选中第 5 轮，空白项偏置 −1 |
+| 自由解码 | `python validation/paired.py` | 两个来源共 52 段，基线与适配逐段配对 |
+| 干扰句打分 | `python controls/replay.py` | 9 种边界各得到 48、34、48 次胜出 |
+| 水平镜像 | `python mirror.py` | 同一片段 66 对设置，51 对改选 |
+| 图 1 | `python orientation.py` | 两个片段各自的分差、方向与反转数 |
+
+**可复算的范围。** 盲测从匿名分段编辑计数开始，配对实验从已保存的逐时刻概率开始。原始录播、音轨、逐帧人脸坐标、完整转写、个人视觉特征和训练权重均不公开。仓库没有足够的信息重建原训练集、重新运行原片的自由解码或验证消音台词。使用自有素材可参照[口型提取](motion/)与[适配训练](adapter/)的输入规格。
+
+**引用。** 引用结果时请记录所用提交的完整版本号（`git rev-parse HEAD`），并标明使用了有声留出集还是消音片段的候选对照。两者的分母、评估目标和可解释范围不同。
