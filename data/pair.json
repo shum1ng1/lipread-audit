@@ -1,0 +1,9 @@
+{
+  "start": 59.975,
+  "end": 61.238,
+  "shifts_ms": [-20, 0, 20],
+  "candidates": [
+    {"text": "我让你别再给我傻乐", "pinyin": "wo rang ni bie zai gei wo sha le"},
+    {"text": "我让你别再给我嫌小", "pinyin": "wo rang ni bie zai gei wo xian xiao"}
+  ]
+}
